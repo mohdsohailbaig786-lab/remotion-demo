@@ -1,0 +1,42 @@
+name: Render Demo
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Import narration once if missing
+        run: |
+          if [ ! -s public/narration.mp3 ]; then
+            mkdir -p public
+            curl -fLsS --retry 2 https://raw.githubusercontent.com/mohdsohailbaig786-lab/audio-section/main/forwarded-akhirat/akhirat-message-echo-2026-12-05.mp3 -o public/narration.mp3
+          fi
+      - run: npm install
+      - name: Render MP4
+        run: npx remotion render src/index.ts Demo out/demo.mp4 --codec=h264
+      - name: Verify video
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,r_frame_rate:format=duration,size -of json out/demo.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+          ffmpeg -v error -xerror -i out/demo.mp4 -map 0:v:0 -map 0:a:0 -f null -
+      - name: Commit MP4 to main
+        id: publish
+        continue-on-error: true
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f out/demo.mp4 public/narration.mp3 package-lock.json
+          if ! git diff --cached --quiet; then git commit -m 'Publish Remotion demo render'; fi
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        if: steps.publish.outcome == 'failure'
+        with:
+          name: demo-mp4
+          path: out/demo.mp4
