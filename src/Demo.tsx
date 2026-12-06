@@ -1,20 +1,56 @@
-import React from 'react';
-import {AbsoluteFill, Audio, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-export const Demo = () => {
-  const f = useCurrentFrame();
-  const {durationInFrames} = useVideoConfig();
-  const enter = (offset: number) => interpolate(f, [offset, offset+28], [0, 1], {extrapolateLeft:'clamp', extrapolateRight:'clamp'});
-  const p = f/(durationInFrames-1);
-  return <AbsoluteFill style={{background:'#0b0a09',color:'#f1cb86',fontFamily:'Arial, sans-serif',overflow:'hidden'}}>
-    <Audio src={staticFile('narration.mp3')} trimAfter={432} volume={(frame)=>Math.min(1, Math.max(0, (432-frame)/12))}/>
-    {[0,1,2].map(i=>{const t=((f+i*80)%240)/240;const size=300+1100*t;return <div key={i} style={{position:'absolute',left:540-size/2,top:930-size/2,width:size,height:size,borderRadius:'50%',border:'2px solid #ce9548',opacity:Math.sin(Math.PI*t)*0.22}}/>;})}
-    <div style={{position:'absolute',top:136,left:88,right:88,borderTop:'1px solid #684d2f',paddingTop:24,fontSize:22,letterSpacing:7}}>MOTION STUDY / 01</div>
-    <div style={{position:'absolute',top:665,left:88,right:88}}>
-      {['Code se','Video'].map((word,i)=><div key={word} style={{opacity:enter(19+i*15),transform:'translateX('+((1-enter(19+i*15))*-85)+'px)',fontSize:i?220:145,fontWeight:800,lineHeight:0.95,letterSpacing:-7,color:i?'#f1cb86':'#f7f0e3'}}>{word}</div>)}
-      <div style={{marginTop:48,opacity:enter(60),fontSize:24,letterSpacing:7}}>RENDERED FRAME BY FRAME</div>
-    </div>
-    {[0,1,2].map(i=><div key={i} style={{position:'absolute',left:88+(i*118),top:1230+i*25,width:(180+i*60)*enter(54+i*12)*(0.82+0.18*Math.sin(f/38+i)),height:i===0?6:3,background:'#d8964b',opacity:0.85-i*0.2}}/>)}
-    <div style={{position:'absolute',left:88,right:88,bottom:170,height:3,background:'#493822'}}><div style={{width:(p*100)+'%',height:3,background:'#f1cb86'}}/></div>
-    <div style={{position:'absolute',left:88,bottom:112,fontSize:21,letterSpacing:4}}>FRAME {String(f+1).padStart(3,'0')} / {durationInFrames}</div>
-  </AbsoluteFill>;
+import React, {useEffect} from 'react';
+import {AbsoluteFill, Audio, interpolate, spring, random, staticFile, useCurrentFrame, useVideoConfig, useDelayRender} from 'remotion';
+const gold='#e9b763', ivory='#ffe6b2';
+const cues:[number,string][]=[[0.2,'السلام علیکم'],[3.1,'میں آخرت ہوں'],[5.3,'آج میں دنیا کے ہر انسان سے'],[9,'ایک سیدھی صاف بات کہنا چاہتا ہوں'],[12.35,'دھیان سے سنو'],[14.15,'کیونکہ یہ بات تمہاری زندگی کا رخ بدل سکتی ہے'],[18.1,'دنیا نے تمہیں اپنا غلام بنا لیا ہے'],[20.3,'اور تم یہ مانتے نہیں'],[22.15,'پہلے پیسہ چاہیے'],[25,'پھر اور پیسہ'],[26.3,'پھر عزت'],[28.1,'پھر شہرت']];
+const unit=(x:number)=>Math.max(0,Math.min(1,x));
+const ramp=(f:number,a:number,b:number)=>interpolate(f,[a,b],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+const seeds=Array.from({length:64},(_,i)=>[random('x'+i),random('y'+i),random('z'+i),random('t'+i)]);
+const label:React.CSSProperties={fontFamily:'Arial,sans-serif',fontSize:20,letterSpacing:7,color:'#c89759'};
+const urdu:React.CSSProperties={fontFamily:'DemoNastaliq,serif',direction:'rtl',lineHeight:1.92,color:ivory,textShadow:'0 0 28px #e2a65080,0 5px 25px #000'};
+const Rule=({width=320}:{width?:number})=><div style={{margin:'auto',width,height:2,background:'linear-gradient(90deg,transparent,#ebb761,transparent)'}}/>;
+function Seal({f,size=420,opacity=1}:{f:number;size?:number;opacity?:number}){return <svg viewBox="-250 -250 500 500" width={size} height={size} style={{overflow:'visible',opacity,filter:'drop-shadow(0 0 16px #e6a44677)'}} aria-hidden>
+<defs><linearGradient id="seal-ink" x2="1" y2="1"><stop stopColor="#fff2c9"/><stop offset=".48" stopColor="#bf7a2d"/><stop offset="1" stopColor="#edc778"/></linearGradient></defs>
+<circle r="213" fill="none" stroke="#b98548" opacity=".55" strokeDasharray="1 8"/><circle r="191" fill="none" stroke="#b98548" opacity=".45"/><circle r="157" fill="none" stroke="#ffd58d" opacity=".25"/>
+<g transform={'rotate('+f*0.36+')'} fill="none" stroke="url(#seal-ink)"><circle r="199" strokeWidth="2" strokeDasharray="190 123 190 747"/>{[0,45].map(a=><rect key={a} x="-91" y="-91" width="182" height="182" transform={'rotate('+a+')'} strokeWidth="1.7"/>)}</g>
+<path d="M0 -64 Q12 -12 62 0 Q12 12 0 64 Q-12 12 -62 0 Q-12 -12 0 -64Z" fill="#ffe1a3"/><circle r="8" fill="#fff8e6"/>
+</svg>}
+export const Demo=()=>{
+ const f=useCurrentFrame();const {fps,durationInFrames:d}=useVideoConfig();const {delayRender,continueRender,cancelRender}=useDelayRender();
+ useEffect(()=>{const id=delayRender('Load committed Nastaliq font'); const url=staticFile('fonts/NotoNastaliqUrdu-Regular.ttf');new FontFace('DemoNastaliq','url('+url+')').load().then(font=>{document.fonts.add(font);continueRender(id);}).catch(err=>cancelRender(err));},[delayRender,continueRender,cancelRender]);
+ const t=f/fps,p=f/(d-1),fog=0.5+0.5*Math.sin(f/94);
+ const intro=1-ramp(f,63,86),main=ramp(f,61,85)*(1-ramp(f,616,650)),out=ramp(f,616,650),black=ramp(f,d-19,d-1);
+ const settle=(start:number)=>spring({fps,frame:Math.max(0,f-start),config:{damping:21,stiffness:106,mass:0.85}});
+ const center='540px 910px';
+ return <AbsoluteFill style={{background:'#080706',color:gold,overflow:'hidden'}}>
+ <Audio src={staticFile('narration.mp3')} trimAfter={d} volume={frame=>unit((d-frame)/12)}/>
+ <AbsoluteFill style={{background:'radial-gradient(ellipse at '+(48+10*Math.sin(f/160))+'% 40%,#382317 0%,#15100d 35%,#080706 66%)'}}/>
+ <AbsoluteFill style={{opacity:.19,background:'repeating-conic-gradient(from '+(f*.11)+'deg at 50% 44%,transparent 0deg,#c5894533 5deg,transparent 14deg,transparent 35deg)',maskImage:'radial-gradient(ellipse at 50% 44%,#000,transparent 72%)'}}/>
+ <AbsoluteFill style={{opacity:.6,background:'radial-gradient(ellipse at 50% 47%,transparent 34%,#000 100%)'}}/>
+ {seeds.map(([x,y,z,w],i)=>{const a=0.25+z*2;return <i key={i} style={{position:'absolute',left:1080*x+18*Math.sin(f/85+x*15),top:((1920*y-f*(.18+z*.65)+1920)%1920),width:a,height:a,borderRadius:'50%',background:z>.83?ivory:'#af783c',boxShadow:z>.9?'0 0 12px #ffce82':undefined,opacity:(.18+.48*w)*(.58+.42*Math.sin(f/31+w*35)**2)}}/>})}
+ <svg viewBox="0 0 1080 1920" width="1080" height="1920" style={{position:'absolute',inset:0,opacity:.55}} aria-hidden><path d="M65 172 V75 H185 M895 75 H1015 V172 M65 1748 V1845 H185 M895 1845 H1015 V1748" fill="none" stroke="#aa733a" strokeWidth="2"/><path d="M83 148 V94 H149 M931 94 H997 V148 M83 1772 V1826 H149 M931 1826 H997 V1772" fill="none" stroke="#62402a"/></svg>
+ <div style={{position:'absolute',left:0,right:0,top:110,textAlign:'center',...label}}>MOTION STUDY &nbsp; / &nbsp; 02</div>
+ <AbsoluteFill style={{opacity:intro,alignItems:'center',justifyContent:'center',paddingBottom:142}}>
+ <div style={{opacity:ramp(f,0,18),transform:'scale('+(.72+.28*settle(0))+')'}}><Seal f={f}/></div>
+ <div style={{marginTop:30,fontFamily:'Georgia,serif',fontWeight:600,fontSize:116,letterSpacing:-5,color:ivory,opacity:ramp(f,12,39),transform:'translateY('+54*(1-settle(13))+'px)',textShadow:'0 0 45px #d7904677'}}>Code se Video</div>
+ <div style={{...label,marginTop:33,opacity:ramp(f,25,52)}}>BUILT FRAME BY FRAME</div>
+ <div lang="ur" style={{position:'absolute',top:1420,...urdu,fontSize:58,opacity:ramp(f,5,22)}}>{cues[0][1]}</div>
+ </AbsoluteFill>
+ <AbsoluteFill style={{opacity:main}}>
+ <div style={{position:'absolute',left:185,top:455,opacity:.11,transformOrigin:center}}><Seal f={-f*.5} size={710}/></div>
+ <div style={{position:'absolute',left:100,right:100,top:508,textAlign:'center',...label,opacity:.85}}>• &nbsp; THE NARRATION &nbsp; •</div>
+ <div style={{position:'absolute',left:120,right:120,top:602}}><Rule width={350+20*fog}/></div>
+ {cues.map(([start,txt],i)=>{if(!i)return null;const a=start*fps,b=(cues[i+1]?.[0]??d/fps)*fps;const k=ramp(f,a-3,a+5)*(1-ramp(f,b-6,b+3));if(!k)return null;return <div key={start} lang="ur" dir="rtl" style={{position:'absolute',top:665,left:108,right:108,height:540,display:'grid',placeItems:'center',textAlign:'center',...urdu,fontSize:txt.length>36?86:100,opacity:k,filter:'blur('+((1-k)*5)+'px)',transform:'translateY('+(32*(1-settle(a)))+'px)'}}><span>{txt}</span></div>})}
+ <div style={{position:'absolute',left:120,right:120,top:1260}}><Rule width={310+50*fog}/></div>
+ </AbsoluteFill>
+ <AbsoluteFill style={{opacity:out,alignItems:'center',justifyContent:'center'}}>
+ {[0,1,2,3].map(i=>{const x=unit((f-606-i*14)/100);return <div key={i} style={{position:'absolute',width:270+1110*x,height:270+1110*x,border:'1px solid #edb772',borderRadius:'50%',opacity:.65*Math.sin(x*Math.PI),boxShadow:'0 0 24px #cf8c3650'}}/>})}
+ <div style={{position:'absolute',top:487}}><Seal f={f} size={230} opacity={.78}/></div>
+ <div style={{position:'absolute',top:790,...urdu,fontSize:105,transform:'translateY('+(38*(1-settle(619)))+'px)'}} lang="ur" dir="rtl">دھیان سے سنو</div>
+ <div style={{position:'absolute',top:1060}}><Rule/></div>
+ <div style={{position:'absolute',top:1150,...urdu,fontSize:59,opacity:ramp(f,627,646)}} lang="ur" dir="rtl">{t>=28.1?'پھر شہرت':t>=26.3?'پھر عزت':'پھر اور پیسہ'}</div>
+ </AbsoluteFill>
+ <div style={{position:'absolute',left:118,right:118,bottom:154,height:2,background:'#544035'}}><div style={{height:2,width:(100*p)+'%',background:'linear-gradient(90deg,#8a5126,#ffe9ab)',boxShadow:'0 0 13px #eeb967'}}/><div style={{position:'absolute',left:(100*p)+'%',top:-3,width:7,height:7,transform:'rotate(45deg)',background:ivory,boxShadow:'0 0 12px #ffdc9a'}}/></div>
+ <div style={{position:'absolute',left:118,right:118,bottom:193,display:'flex',justifyContent:'space-between',...label,fontSize:15,letterSpacing:4}}><span>CODE TO VIDEO</span><span>{String(Math.floor(t)).padStart(2,'0')} / 30</span></div>
+ <AbsoluteFill style={{background:'#000',opacity:black}}/>
+ </AbsoluteFill>;
 };
