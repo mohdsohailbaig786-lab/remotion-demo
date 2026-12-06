@@ -101,6 +101,16 @@ jobs:
           fs.writeFileSync('src/character-levels.json',JSON.stringify(out)+'\n');
           NODE
           fi
+      - name: Organize committed portrait assets
+        run: |
+          mkdir -p public/character
+          if [ -f photo-338ebc81.jpg ]; then
+            git mv photo-338ebc81.jpg public/character/base.jpg
+            git mv photo-83261bda.jpg public/character/slight.jpg
+            git mv photo-59f8d888.jpg public/character/wide.jpg
+            git mv photo-4cdb8093.jpg public/character/blink.jpg
+          fi
+          for view in base slight wide blink; do test -s "public/character/$view.jpg" || exit 1; done
       - name: Preserve comparison input
         run: cp out/character-demo.mp4 /tmp/previous-character.mp4
       - name: Render Character MP4
@@ -116,6 +126,6 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f out/character-demo.mp4 out/character-review.jpg src/character-levels.json
+          git add -f out/character-demo.mp4 out/character-review.jpg src/character-levels.json public/character
           if ! git diff --cached --quiet; then git commit -m 'Publish Character narration demo'; fi
           git push origin HEAD:main
