@@ -6,6 +6,10 @@
     "remotion": "latest",
     "@remotion/cli": "latest",
     "react": "latest",
-    "react-dom": "latest"
+    "react-dom": "latest",
+    "@remotion/three": "latest",
+    "@remotion/media-utils": "latest",
+    "@react-three/fiber": "^9.0.0",
+    "three": "^0.183.0"
   }
 }
