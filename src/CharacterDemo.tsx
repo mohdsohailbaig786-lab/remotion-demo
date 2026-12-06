@@ -23,11 +23,11 @@ export const CharacterDemo=()=>{
  const [words,setWords]=useState<{word:string;start:number;end:number}[]>([]);
  useEffect(()=>{const hold=delayRender('Load checked Urdu word timings');fetch(staticFile('word-timings.json')).then(async r=>{if(!r.ok)throw Error('Missing word timings: '+r.status);return r.json();}).then(data=>{setWords(data.words);continueRender(hold);}).catch(cancelRender);},[delayRender,continueRender,cancelRender]);
  const lipStates=useMemo(()=>buildVisemes(words,fps,d),[words,fps,d]);
- const recent=[lipStates[f]??0,lipStates[Math.max(0,f-1)]??0,lipStates[Math.max(0,f-2)]??0];
- const weight=[.68,.24,.08];
+ const recent=Array.from({length:5},(_,i)=>lipStates[Math.max(0,f-i)]??0);
+ const weight=[.104,.248,.296,.248,.104];
  const mouth=[1,2,3,4].map(p=>recent.reduce((a,x,k)=>a+(x===p?weight[k]:0),0));
  const level=clamp(.86*(envelope[f]??0)+.14*(envelope[Math.max(0,f-1)]??0)+Math.min(.08,(low+high)*2));
- const openness=.78+.22*level;
+ const openness=.92+.08*level;
  const blink=Math.max(0,...[82,202,331,463,606].map(at=>[.54,1,1,.48][f-at]??0));
  const i=cues.findLastIndex(([at])=>t>=at),cue=cues[i],p=f/(d-1),fade=Math.min(clamp(f/20),clamp((d-1-f)/17));
  const cueIntro=cue?spring({fps,frame:Math.max(0,f-Math.round(cue[0]*fps)),config:{damping:20,stiffness:132}}):0;
