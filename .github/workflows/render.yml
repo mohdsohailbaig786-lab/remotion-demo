@@ -13,12 +13,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Import narration once if missing
+      - name: Vendor Nastaliq font and license once
         run: |
-          if [ ! -s public/narration.mp3 ]; then
-            mkdir -p public
-            curl -fLsS --retry 2 https://raw.githubusercontent.com/mohdsohailbaig786-lab/audio-section/main/forwarded-akhirat/akhirat-message-echo-2026-12-05.mp3 -o public/narration.mp3
+          test -s public/narration.mp3
+          mkdir -p public/fonts
+          if [ ! -s public/fonts/NotoNastaliqUrdu-Regular.ttf ]; then
+            curl -fLsS --retry 2 https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoNastaliqUrdu/NotoNastaliqUrdu-Regular.ttf -o public/fonts/NotoNastaliqUrdu-Regular.ttf
+            curl -fLsS --retry 2 https://raw.githubusercontent.com/notofonts/noto-fonts/main/LICENSE -o public/fonts/OFL.txt
           fi
+          test -s public/fonts/OFL.txt
       - run: npm install
       - name: Render MP4
         run: npx remotion render src/index.ts Demo out/demo.mp4 --codec=h264
@@ -34,7 +37,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f out/demo.mp4 public/narration.mp3 package-lock.json
+          git add -f out/demo.mp4 public/narration.mp3 public/fonts/NotoNastaliqUrdu-Regular.ttf public/fonts/OFL.txt package-lock.json
           if ! git diff --cached --quiet; then git commit -m 'Publish Remotion demo render'; fi
           git push origin HEAD:main
       - uses: actions/upload-artifact@v4
