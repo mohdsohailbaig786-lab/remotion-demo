@@ -1,4 +1,5 @@
 import React,{useEffect} from 'react';
+import envelope from './character-levels.json';
 import {AbsoluteFill,Audio,random,spring,staticFile,useCurrentFrame,useDelayRender,useVideoConfig} from 'remotion';
 import {useAudioData,visualizeAudio} from '@remotion/media-utils';
 // Same source cue data as Demo, without changing that composition.
@@ -14,9 +15,9 @@ export const CharacterDemo=()=>{
  useEffect(()=>{const hold=delayRender('Load local Nastaliq');new FontFace('CharacterNastaliq','url('+staticFile('fonts/NotoNastaliqUrdu-Regular.ttf')+')').load().then(font=>{document.fonts.add(font);continueRender(hold);}).catch(err=>cancelRender(err));},[delayRender,continueRender,cancelRender]);
  const bars=audio?visualizeAudio({audioData:audio,frame:f,fps,numberOfSamples:64,smoothing:true}):Array(64).fill(0);
  const low=Math.sqrt(bars.slice(1,12).reduce((v,b)=>v+b*b,0)/11), high=Math.sqrt(bars.slice(12,31).reduce((v,b)=>v+b*b,0)/19);
- const voice=clamp((low*0.83+high*0.45-.014)*9.5), round=clamp(low/(low+high+.018));
- const jaw=3+voice*(29+12*round),wide=48+voice*(23-21*round),breath=Math.sin(f/36),tilt=2.4*Math.sin(f/67)+.7*Math.cos(f/29);
- const blink=1-.94*Math.max(0,...[57,146,249,331,418,523,642].map(at=>1-Math.abs(f-at)/4));
+ const voice=clamp((envelope[f]??0)*.94+Math.min(.06,(low+high)*2)), round=clamp(low/(low+high+.005));
+ const jaw=2+voice*(88+19*round),wide=35+voice*(37-22*round),breath=Math.sin(f/36),tilt=4.8*Math.sin(f/58)+1.3*Math.cos(f/29);
+ const blink=1-.94*Math.max(0,...[57,146,249,331,418,523,642].map(at=>1-Math.abs(f-at)/8));
  const i=cues.findLastIndex(([at])=>t>=at),cue=cues[i],p=f/(d-1),fade=Math.min(clamp(f/20),clamp((d-1-f)/17));
  const cueIntro=cue?spring({fps,frame:Math.max(0,f-Math.round(cue[0]*fps)),config:{damping:20,stiffness:132}}):0;
  return <AbsoluteFill style={{background:'#070605',overflow:'hidden'}}>
@@ -46,8 +47,8 @@ export const CharacterDemo=()=>{
      <path d="M378 340 Q418 322 458 343 M542 343 Q580 322 623 340" fill="none" stroke="#9e6a40" strokeWidth="4" strokeLinecap="round" opacity=".55"/>
      <g style={{filter:'drop-shadow(0 0 9px #edaa49aa)'}}>{[419,581].map(x=><g key={x} transform={'translate('+x+' 370) scale(1 '+blink+')'}><path d="M-36 0 Q0 -24 36 0 Q0 19 -36 0Z" fill="#a46731"/><path d="M-26 0 Q0 -12 26 0 Q0 9 -26 0Z" fill="#f5c67b"/><circle cx="1" cy="-1" r="6" fill="#fff1ba"/></g>)}</g>
      <path d="M504 382 Q500 419 486 441 Q502 455 524 443" fill="none" stroke="#976038" strokeWidth="3" strokeLinecap="round" opacity=".55"/>
-     <path d={'M'+(500-wide)+' 498 Q500 '+(493-jaw*.42)+' '+(500+wide)+' 498 Q500 '+(503+jaw)+' '+(500-wide)+' 498Z'} fill="#070404" stroke="#d29252" strokeWidth="3" style={{filter:'drop-shadow(0 0 4px #d9924955)'}}/>
-     {voice>.2&&<ellipse cx="500" cy={503+jaw*.28} rx={wide*.42} ry={jaw*.18} opacity={voice*.84} fill="#ae6050"/>}
+     <path d={'M'+(500-wide)+' 498 Q500 '+(493-jaw*.42)+' '+(500+wide)+' 498 Q500 '+(503+jaw)+' '+(500-wide)+' 498Z'} fill="#070404" stroke="#edb36c" strokeWidth="4" style={{filter:'drop-shadow(0 0 4px #d9924955)'}}/>
+     {voice>.09&&<ellipse cx="500" cy={503+jaw*.28} rx={wide*.42} ry={jaw*.18} opacity={voice*.84} fill="#d28767"/>}
      <path d="M472 559 Q500 570 529 558" fill="none" stroke="#a06738" opacity=".32" strokeWidth="3"/>
     </g>
    </g>
