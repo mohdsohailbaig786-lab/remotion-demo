@@ -7,8 +7,9 @@ const cues:[number,string][]=[[0.99,"السلام علیکم"],[3.15,"میں آ�
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const stars=Array.from({length:48},(_,i)=>[random('charX'+i),random('charY'+i),random('charZ'+i)]);
 const grain=encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".86" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`);
-const body='M112 917 Q137 780 245 735 L381 682 Q425 666 429 620 L570 620 Q575 667 619 683 L755 735 Q865 780 888 917 Q754 975 500 984 Q246 975 112 917Z';
-const head='M347 420 Q315 379 322 302 Q328 189 432 152 Q513 116 601 158 Q681 199 681 307 Q683 370 653 421 L643 478 Q636 534 596 569 Q560 604 500 615 Q441 604 404 568 Q365 534 357 479Z';
+const poses=[[38,1],[38,13],[47,29],[28,24]];
+// Schmitt triggers: crossing into a pose and leaving it use different thresholds.
+const lipStates=(()=>{let p=0;return envelope.map((x,i)=>{const m=.18*(envelope[i-1]??x)+.67*x+.15*(envelope[i+1]??x);if(p===0)p=m>.16?1:0;else if(p===1)p=m>.55?2:m<.085?0:1;else p=m<.39?1:2;return p;});})();
 export const CharacterDemo=()=>{
  const f=useCurrentFrame(),{fps,durationInFrames:d}=useVideoConfig(),t=f/fps;
  const src=staticFile('narration.mp3'),audio=useAudioData(src),{delayRender,continueRender,cancelRender}=useDelayRender();
@@ -16,8 +17,12 @@ export const CharacterDemo=()=>{
  const bars=audio?visualizeAudio({audioData:audio,frame:f,fps,numberOfSamples:64,smoothing:true}):Array(64).fill(0);
  const low=Math.sqrt(bars.slice(1,12).reduce((v,b)=>v+b*b,0)/11), high=Math.sqrt(bars.slice(12,31).reduce((v,b)=>v+b*b,0)/19);
  const voice=clamp((envelope[f]??0)*.94+Math.min(.06,(low+high)*2)), round=clamp(low/(low+high+.005));
- const jaw=2+voice*(88+19*round),wide=35+voice*(37-22*round),breath=Math.sin(f/36),tilt=4.8*Math.sin(f/58)+1.3*Math.cos(f/29);
- const blink=1-.94*Math.max(0,...[57,146,249,331,418,523,642].map(at=>1-Math.abs(f-at)/8));
+ const state=lipStates[f]??0,previous=lipStates[Math.max(0,f-1)]??0;
+ const pose=(n:number)=>n===2&&round>.61?3:n;
+ const [w,h]=poses[pose(state)],[pw,ph]=poses[pose(previous)];
+ const mouthW=w*.77+pw*.23,mouthH=(h*.76+ph*.24)*(.79+voice*.21),jaw=mouthH*.34;
+ const breath=Math.sin(f/40),tilt=1.75*Math.sin(f/72)+.48*Math.cos(f/33);
+ const blink=1-.92*Math.max(0,...[82,202,331,463,606].map(at=>Math.max(0,1-Math.abs(f-at)/5)));
  const i=cues.findLastIndex(([at])=>t>=at),cue=cues[i],p=f/(d-1),fade=Math.min(clamp(f/20),clamp((d-1-f)/17));
  const cueIntro=cue?spring({fps,frame:Math.max(0,f-Math.round(cue[0]*fps)),config:{damping:20,stiffness:132}}):0;
  return <AbsoluteFill style={{background:'#070605',overflow:'hidden'}}>
@@ -30,26 +35,34 @@ export const CharacterDemo=()=>{
   <div style={{position:'absolute',left:77,right:77,top:161,height:1,background:'linear-gradient(90deg,#a56f39,transparent 50%,#a56f39)'}}/>
   <svg viewBox="0 0 1000 1000" width="940" height="940" style={{position:'absolute',left:70,top:344,isolation:'isolate'}} aria-hidden="true">
    <defs>
-    <linearGradient id="c-body" x1="0%" x2="100%" y2="70%"><stop stopColor="#080707"/><stop offset=".59" stopColor="#16100c"/><stop offset="1" stopColor="#090706"/></linearGradient>
-    <radialGradient id="c-face" cx="63%" cy="43%" r="80%"><stop stopColor="#302016"/><stop offset=".58" stopColor="#15100c"/><stop offset="1" stopColor="#090707"/></radialGradient>
-    <linearGradient id="c-rim" x1="5%" y1="5%" x2="95%" y2="85%"><stop stopColor="#42281c"/><stop offset=".43" stopColor="#8b572c"/><stop offset=".74" stopColor="#f9bf67"/><stop offset="1" stopColor="#4c2b18"/></linearGradient>
+    <linearGradient id="p-coat" x1="0%" y1="15%" x2="100%" y2="62%"><stop stopColor="#0b0a09"/><stop offset=".67" stopColor="#201b14"/><stop offset="1" stopColor="#110e0c"/></linearGradient>
+    <linearGradient id="p-rim" x1="0%" y1="80%" x2="100%" y2="20%"><stop stopColor="#291a11"/><stop offset=".65" stopColor="#694226"/><stop offset="1" stopColor="#e3ab65"/></linearGradient>
+    <linearGradient id="p-skin" x1="0%" y1="55%" x2="100%" y2="23%"><stop stopColor="#18110d"/><stop offset=".53" stopColor="#302117"/><stop offset=".86" stopColor="#684733"/><stop offset="1" stopColor="#876044"/></linearGradient>
+    <linearGradient id="p-beard" x1="0%" y1="50%" x2="100%" y2="48%"><stop stopColor="#0e0c0b"/><stop offset=".63" stopColor="#191511"/><stop offset="1" stopColor="#473020"/></linearGradient>
+    <linearGradient id="p-cap" x1="0%" y1="90%" x2="100%" y2="12%"><stop stopColor="#171410"/><stop offset=".7" stopColor="#5b4b32"/><stop offset="1" stopColor="#b19762"/></linearGradient>
+    <radialGradient id="p-halo"><stop stopColor="#b57c35" stopOpacity=".17"/><stop offset="1" stopColor="#b57c35" stopOpacity="0"/></radialGradient>
+    <pattern id="p-knit" width="20" height="16" patternUnits="userSpaceOnUse"><path d="M-2 8 Q4 1 10 8 T22 8 M-2 15 Q4 8 10 15 T22 15" fill="none" stroke="#e4c68c" strokeWidth="1.5" opacity=".25"/></pattern>
    </defs>
-   <g transform={'translate(500 443) rotate('+f*.09+')'} fill="none" stroke="#a9753c"><circle r="342" strokeWidth="1" opacity=".55"/><circle r="361" strokeDasharray="2 13" opacity=".42"/><circle r="311" strokeDasharray="160 490 290 1014" opacity={.26+.25*voice}/></g>
+   <ellipse cx="521" cy="451" rx="395" ry="388" fill="url(#p-halo)" opacity={.57+voice*.34}/>
+   <g fill="none" stroke="#af7944" opacity=".21" transform={'translate(517 451) rotate('+f*.065+')'}><circle r="333" strokeWidth="1"/><circle r="353" strokeDasharray="1 13"/><path d="M-328 0 A328 328 0 0 1 -92 -315 M328 0 A328 328 0 0 1 92 315" strokeWidth="2"/></g>
    <g transform={'translate(0 '+(-4*breath)+')'}>
-    <path d={body} fill="url(#c-body)" stroke="url(#c-rim)" strokeWidth="3"/>
-    <path d="M382 686 L494 814 L620 686 M301 730 L461 902 M699 730 L539 902" fill="none" stroke="#8d5c36" strokeWidth="3" opacity=".4"/>
-    <path d="M498 819 l24 25 -24 25 -24 -25Z" fill="#24170e" stroke="#b98549" strokeWidth="2"/><circle cx="498" cy="844" r="5" fill="#efbb78"/>
-    <g transform={'rotate('+tilt+' 500 590) translate(0 '+(-2*breath)+')'}>
-     <path d={head} fill="none" stroke="#e2a04e" strokeWidth="7" opacity=".25" style={{filter:'blur(9px)'}}/>
-     <path d={head} fill="url(#c-face)" stroke="url(#c-rim)" strokeWidth="3.5"/>
-     <path d="M331 327 Q329 210 428 163 Q515 124 600 163 Q660 191 674 263 Q637 220 589 204 Q529 232 450 211 Q395 230 331 327Z" fill="#0b0908" stroke="#926038" strokeWidth="2"/>
-     <path d="M372 285 Q430 215 497 227 M538 220 Q619 200 659 257" fill="none" stroke="#d3904b" strokeWidth="2" opacity=".32"/>
-     <path d="M378 340 Q418 322 458 343 M542 343 Q580 322 623 340" fill="none" stroke="#9e6a40" strokeWidth="4" strokeLinecap="round" opacity=".55"/>
-     <g style={{filter:'drop-shadow(0 0 9px #edaa49aa)'}}>{[419,581].map(x=><g key={x} transform={'translate('+x+' 370) scale(1 '+blink+')'}><path d="M-36 0 Q0 -24 36 0 Q0 19 -36 0Z" fill="#a46731"/><path d="M-26 0 Q0 -12 26 0 Q0 9 -26 0Z" fill="#f5c67b"/><circle cx="1" cy="-1" r="6" fill="#fff1ba"/></g>)}</g>
-     <path d="M504 382 Q500 419 486 441 Q502 455 524 443" fill="none" stroke="#976038" strokeWidth="3" strokeLinecap="round" opacity=".55"/>
-     <path d={'M'+(500-wide)+' 498 Q500 '+(493-jaw*.42)+' '+(500+wide)+' 498 Q500 '+(503+jaw)+' '+(500-wide)+' 498Z'} fill="#070404" stroke="#edb36c" strokeWidth="4" style={{filter:'drop-shadow(0 0 4px #d9924955)'}}/>
-     {voice>.09&&<ellipse cx="500" cy={503+jaw*.28} rx={wide*.42} ry={jaw*.18} opacity={voice*.84} fill="#d28767"/>}
-     <path d="M472 559 Q500 570 529 558" fill="none" stroke="#a06738" opacity=".32" strokeWidth="3"/>
+    <path d="M91 924 C111 827 179 771 276 739 C344 716 397 695 429 651 C446 625 454 599 463 567 L595 560 C588 641 610 684 665 708 C749 744 833 748 886 899 C805 960 683 982 510 984 C328 986 187 963 91 924Z" fill="url(#p-coat)" stroke="url(#p-rim)" strokeWidth="3"/>
+    <path d="M419 670 C427 695 463 739 520 751 C567 740 630 711 650 700 L618 676 C574 705 535 721 511 722 C484 708 459 681 451 652Z" fill="#382a1c" stroke="#88633b" strokeWidth="2"/>
+    <path d="M520 749 C506 810 512 873 516 959 M535 748 C525 807 529 861 530 918 M270 748 C252 790 244 836 246 883 M741 755 C773 789 793 827 802 887" fill="none" stroke="#8f693e" strokeWidth="2.5" opacity=".42"/>
+    <circle cx="537" cy="794" r="4" fill="#9c7245"/><circle cx="537" cy="830" r="4" fill="#765434"/>
+    <g transform={'rotate('+tilt+' 488 648) translate(0 '+(-1.8*breath)+')'}>
+     <path d="M410 253 C440 216 516 197 569 221 C614 242 640 270 649 313 C654 335 652 351 660 371 C666 384 679 396 693 410 C700 417 697 425 688 430 C677 435 666 433 658 433 C661 445 668 453 664 462 C662 470 655 473 648 476 C653 482 661 485 659 495 C656 517 632 543 608 553 C590 561 562 561 542 553 C532 593 532 615 545 655 C520 678 484 674 451 651 C442 608 429 565 407 516 C393 491 380 450 376 413 C329 407 331 343 371 343 C380 343 389 348 396 356 C397 313 397 278 410 253Z" fill="url(#p-skin)" stroke="url(#p-rim)" strokeWidth="3.1"/>
+     <path d="M369 353 C343 356 350 398 373 399 C388 399 392 385 385 374 C381 366 374 367 370 374 M641 421 Q662 409 678 415 M595 417 C609 423 615 434 619 442" fill="none" stroke="#ad7a51" strokeWidth="3" opacity=".45" strokeLinecap="round"/>
+     <path d="M381 393 C395 424 404 443 421 454 C439 465 458 462 472 455 C489 474 516 480 542 478 C567 476 584 462 603 456 C619 450 637 451 653 459 C642 473 625 474 607 483 C628 482 644 484 655 492 C653 524 632 550 604 "+(559+jaw)+" C583 "+(574+jaw)+" 558 "+(582+jaw)+" 531 "+(584+jaw)+" C484 "+(582+jaw)+" 446 557 422 527 C400 499 394 473 383 445 C377 428 376 411 381 393Z" fill="url(#p-beard)" stroke="#71482d" strokeWidth="2.6"/>
+     <path d="M429 470 C452 519 484 548 542 554 M444 475 C476 520 499 533 555 544 M464 483 C488 515 517 527 572 531" fill="none" stroke="#7d573a" strokeWidth="2" strokeLinecap="round" opacity=".25"/>
+     <path d={'M'+(650-mouthW)+' 479 C'+(629-mouthW*.3)+' '+(474-mouthH*.36)+' 646 '+(474-mouthH*.23)+' 655 478 C650 '+(482+mouthH*.52)+' 635 '+(485+mouthH)+' '+(650-mouthW)+' 479 Z'} fill="#110909" stroke="#a77551" strokeWidth="2.1" strokeLinejoin="round"/>
+     {mouthH>9&&<path d={'M'+(654-mouthW*.59)+' '+(483+mouthH*.46)+' Q638 '+(482+mouthH*.87)+' 650 '+(481+mouthH*.3)} fill="none" stroke="#ac6957" strokeWidth="2.8" strokeLinecap="round" opacity=".65"/>}
+     <path d="M562 336 C582 323 607 326 629 334" fill="none" stroke="#271810" strokeWidth="7" strokeLinecap="round"/>
+     <g transform={'translate(596 356) scale(1 '+blink+')'}><path d="M-25 0 Q-1 -11 25 0 Q1 7 -25 0Z" fill="#1a100c" stroke="#553b2a" strokeWidth="2"/><ellipse cx="7" cy="-.4" rx="4.1" ry="3.2" fill="#997351" opacity=".55"/></g>
+     <path d="M379 343 C372 318 364 291 365 260 C362 219 382 177 419 154 C468 119 551 116 606 141 C645 159 663 185 667 219 C671 240 663 269 650 294 C614 269 580 262 534 260 C478 258 430 269 400 299 C392 310 385 326 379 343Z" fill="url(#p-cap)" stroke="url(#p-rim)" strokeWidth="3.5"/>
+     <path d="M379 343 C372 318 364 291 365 260 C362 219 382 177 419 154 C468 119 551 116 606 141 C645 159 663 185 667 219 C671 240 663 269 650 294 C614 269 580 262 534 260 C478 258 430 269 400 299 C392 310 385 326 379 343Z" fill="url(#p-knit)" opacity=".62"/>
+     <path d="M375 313 C407 261 475 242 534 243 C581 243 614 253 655 274 M384 216 C425 167 503 149 567 160 C603 166 637 181 654 204" fill="none" stroke="#e4bd7a" strokeWidth="2.4" opacity=".49"/>
+     <path d="M663 291 C665 320 651 345 660 370 C669 394 702 408 696 420" fill="none" stroke="#f1ba74" strokeWidth="2.8" opacity=".68"/>
     </g>
    </g>
   </svg>
