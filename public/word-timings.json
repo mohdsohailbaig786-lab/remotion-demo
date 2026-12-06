@@ -1,0 +1,395 @@
+{
+  "source": "caption-even-fallback",
+  "whisperWords": 0,
+  "interpolatedWords": 55,
+  "expectedWords": 55,
+  "smallMatches": 0,
+  "mediumMatches": 0,
+  "words": [
+    {
+      "word": "السلام",
+      "start": 0.99,
+      "end": 1.995,
+      "phrase": 0,
+      "source": "caption-even"
+    },
+    {
+      "word": "علیکم",
+      "start": 2.03,
+      "end": 3.035,
+      "phrase": 0,
+      "source": "caption-even"
+    },
+    {
+      "word": "میں",
+      "start": 3.15,
+      "end": 3.778,
+      "phrase": 1,
+      "source": "caption-even"
+    },
+    {
+      "word": "آخرت",
+      "start": 3.813,
+      "end": 4.442,
+      "phrase": 1,
+      "source": "caption-even"
+    },
+    {
+      "word": "ہوں",
+      "start": 4.477,
+      "end": 5.105,
+      "phrase": 1,
+      "source": "caption-even"
+    },
+    {
+      "word": "آج",
+      "start": 5.22,
+      "end": 5.595,
+      "phrase": 2,
+      "source": "caption-even"
+    },
+    {
+      "word": "میں",
+      "start": 5.63,
+      "end": 6.005,
+      "phrase": 2,
+      "source": "caption-even"
+    },
+    {
+      "word": "دنیا",
+      "start": 6.04,
+      "end": 6.415,
+      "phrase": 2,
+      "source": "caption-even"
+    },
+    {
+      "word": "کے",
+      "start": 6.45,
+      "end": 6.825,
+      "phrase": 2,
+      "source": "caption-even"
+    },
+    {
+      "word": "ہر",
+      "start": 6.86,
+      "end": 7.235,
+      "phrase": 2,
+      "source": "caption-even"
+    },
+    {
+      "word": "انسان",
+      "start": 7.27,
+      "end": 7.645,
+      "phrase": 2,
+      "source": "caption-even"
+    },
+    {
+      "word": "سے",
+      "start": 7.68,
+      "end": 8.055,
+      "phrase": 2,
+      "source": "caption-even"
+    },
+    {
+      "word": "ایک",
+      "start": 8.17,
+      "end": 8.705,
+      "phrase": 3,
+      "source": "caption-even"
+    },
+    {
+      "word": "سیدھی،",
+      "start": 8.74,
+      "end": 9.275,
+      "phrase": 3,
+      "source": "caption-even"
+    },
+    {
+      "word": "صاف",
+      "start": 9.31,
+      "end": 9.845,
+      "phrase": 3,
+      "source": "caption-even"
+    },
+    {
+      "word": "بات",
+      "start": 9.88,
+      "end": 10.415,
+      "phrase": 3,
+      "source": "caption-even"
+    },
+    {
+      "word": "کہنا",
+      "start": 10.45,
+      "end": 10.985,
+      "phrase": 3,
+      "source": "caption-even"
+    },
+    {
+      "word": "چاہتا",
+      "start": 11.02,
+      "end": 11.555,
+      "phrase": 3,
+      "source": "caption-even"
+    },
+    {
+      "word": "ہوں",
+      "start": 11.59,
+      "end": 12.125,
+      "phrase": 3,
+      "source": "caption-even"
+    },
+    {
+      "word": "دھیان",
+      "start": 12.24,
+      "end": 12.593,
+      "phrase": 4,
+      "source": "caption-even"
+    },
+    {
+      "word": "سے",
+      "start": 12.628,
+      "end": 12.982,
+      "phrase": 4,
+      "source": "caption-even"
+    },
+    {
+      "word": "سنو،",
+      "start": 13.017,
+      "end": 13.37,
+      "phrase": 4,
+      "source": "caption-even"
+    },
+    {
+      "word": "کیونکہ",
+      "start": 13.405,
+      "end": 13.758,
+      "phrase": 4,
+      "source": "caption-even"
+    },
+    {
+      "word": "یہ",
+      "start": 13.793,
+      "end": 14.147,
+      "phrase": 4,
+      "source": "caption-even"
+    },
+    {
+      "word": "بات",
+      "start": 14.182,
+      "end": 14.535,
+      "phrase": 4,
+      "source": "caption-even"
+    },
+    {
+      "word": "تمہاری",
+      "start": 14.65,
+      "end": 15.155,
+      "phrase": 5,
+      "source": "caption-even"
+    },
+    {
+      "word": "زندگی",
+      "start": 15.19,
+      "end": 15.695,
+      "phrase": 5,
+      "source": "caption-even"
+    },
+    {
+      "word": "کا",
+      "start": 15.73,
+      "end": 16.235,
+      "phrase": 5,
+      "source": "caption-even"
+    },
+    {
+      "word": "رخ",
+      "start": 16.27,
+      "end": 16.775,
+      "phrase": 5,
+      "source": "caption-even"
+    },
+    {
+      "word": "بدل",
+      "start": 16.81,
+      "end": 17.315,
+      "phrase": 5,
+      "source": "caption-even"
+    },
+    {
+      "word": "سکتی",
+      "start": 17.35,
+      "end": 17.855,
+      "phrase": 5,
+      "source": "caption-even"
+    },
+    {
+      "word": "ہے",
+      "start": 17.89,
+      "end": 18.395,
+      "phrase": 5,
+      "source": "caption-even"
+    },
+    {
+      "word": "دنیا",
+      "start": 18.51,
+      "end": 18.863,
+      "phrase": 6,
+      "source": "caption-even"
+    },
+    {
+      "word": "نے",
+      "start": 18.898,
+      "end": 19.25,
+      "phrase": 6,
+      "source": "caption-even"
+    },
+    {
+      "word": "تمہیں",
+      "start": 19.285,
+      "end": 19.638,
+      "phrase": 6,
+      "source": "caption-even"
+    },
+    {
+      "word": "اپنا",
+      "start": 19.673,
+      "end": 20.025,
+      "phrase": 6,
+      "source": "caption-even"
+    },
+    {
+      "word": "غلام",
+      "start": 20.06,
+      "end": 20.413,
+      "phrase": 6,
+      "source": "caption-even"
+    },
+    {
+      "word": "بنا",
+      "start": 20.448,
+      "end": 20.8,
+      "phrase": 6,
+      "source": "caption-even"
+    },
+    {
+      "word": "لیا",
+      "start": 20.835,
+      "end": 21.188,
+      "phrase": 6,
+      "source": "caption-even"
+    },
+    {
+      "word": "ہے",
+      "start": 21.223,
+      "end": 21.575,
+      "phrase": 6,
+      "source": "caption-even"
+    },
+    {
+      "word": "اور",
+      "start": 21.69,
+      "end": 22.047,
+      "phrase": 7,
+      "source": "caption-even"
+    },
+    {
+      "word": "تم",
+      "start": 22.082,
+      "end": 22.439,
+      "phrase": 7,
+      "source": "caption-even"
+    },
+    {
+      "word": "یہ",
+      "start": 22.474,
+      "end": 22.831,
+      "phrase": 7,
+      "source": "caption-even"
+    },
+    {
+      "word": "مانتے",
+      "start": 22.866,
+      "end": 23.223,
+      "phrase": 7,
+      "source": "caption-even"
+    },
+    {
+      "word": "نہیں",
+      "start": 23.258,
+      "end": 23.615,
+      "phrase": 7,
+      "source": "caption-even"
+    },
+    {
+      "word": "پہلے",
+      "start": 23.73,
+      "end": 24.207,
+      "phrase": 8,
+      "source": "caption-even"
+    },
+    {
+      "word": "پیسہ",
+      "start": 24.242,
+      "end": 24.718,
+      "phrase": 8,
+      "source": "caption-even"
+    },
+    {
+      "word": "چاہیے،",
+      "start": 24.753,
+      "end": 25.23,
+      "phrase": 8,
+      "source": "caption-even"
+    },
+    {
+      "word": "پھر",
+      "start": 25.265,
+      "end": 25.742,
+      "phrase": 8,
+      "source": "caption-even"
+    },
+    {
+      "word": "اور",
+      "start": 25.777,
+      "end": 26.253,
+      "phrase": 8,
+      "source": "caption-even"
+    },
+    {
+      "word": "پیسہ",
+      "start": 26.288,
+      "end": 26.765,
+      "phrase": 8,
+      "source": "caption-even"
+    },
+    {
+      "word": "پھر",
+      "start": 26.88,
+      "end": 27.532,
+      "phrase": 9,
+      "source": "caption-even"
+    },
+    {
+      "word": "عزت،",
+      "start": 27.567,
+      "end": 28.22,
+      "phrase": 9,
+      "source": "caption-even"
+    },
+    {
+      "word": "پھر",
+      "start": 28.255,
+      "end": 28.908,
+      "phrase": 9,
+      "source": "caption-even"
+    },
+    {
+      "word": "شہرت",
+      "start": 28.943,
+      "end": 29.595,
+      "phrase": 9,
+      "source": "caption-even"
+    }
+  ]
+}
