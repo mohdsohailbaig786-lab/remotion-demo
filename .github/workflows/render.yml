@@ -110,22 +110,47 @@ jobs:
             git mv photo-59f8d888.jpg public/character/wide.jpg
             git mv photo-4cdb8093.jpg public/character/blink.jpg
           fi
-          for view in base slight wide blink; do test -s "public/character/$view.jpg" || exit 1; done
-      - name: Preserve comparison input
-        run: cp out/character-demo.mp4 /tmp/previous-character.mp4
+          if [ -f photo-40b5d526.jpg ]; then
+            git mv photo-40b5d526.jpg public/character/rounded.jpg
+            git mv photo-ad7f2a93.jpg public/character/narrow.jpg
+          fi
+          for view in base slight wide blink rounded narrow; do test -s "public/character/$view.jpg" || exit 1; done
+      - name: Align Urdu words once with faster-whisper
+        run: |
+          if [ ! -s public/word-timings.json ]; then
+            ffmpeg -v error -y -i public/narration.mp3 -t 33 -ar 16000 -ac 1 /tmp/character-urdu.wav
+            if python3 -m venv /tmp/fw && timeout 130 /tmp/fw/bin/pip install faster-whisper; then
+              timeout 220 /tmp/fw/bin/python src/time-urdu.py small || true
+              if ! python3 src/time-urdu.py accepted; then timeout 240 /tmp/fw/bin/python src/time-urdu.py medium || true; fi
+            fi
+          fi
+          if [ ! -s public/word-timings.json ]; then python3 src/time-urdu.py; fi
+      - name: Check timed word and mouth pose sequences
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {buildVisemes} from './src/character-visemes.mjs';
+          const data=JSON.parse(fs.readFileSync('public/word-timings.json','utf8'));
+          for(const i of [1,3,9])console.log('Phrase',i,data.words.filter(w=>w.phrase===i));
+          const poses=buildVisemes(data.words); const names=['closed','slight','wide','rounded','narrow'];
+          for(const start of [3,9,25]) console.log(start+'s–'+(start+2)+'s',Array.from({length:10},(_,i)=>names[poses[Math.round((start+i*.2)*24)]]).join(' '));
+          NODE
       - name: Render Character MP4
         run: npx remotion render src/index.ts Character out/character-demo.mp4 --codec=h264 --crf=28 --concurrency=2
       - name: Verify Character video
         run: |
           ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,r_frame_rate:format=duration,size -of json out/character-demo.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
           ffmpeg -v error -xerror -i out/character-demo.mp4 -map 0:v:0 -map 0:a:0 -f null -
-      - name: Extract before and after frame review
+      - name: Extract mouth frames every 0.2 seconds
         run: |
-          ffmpeg -hide_banner -loglevel error -y -threads 1 -ss 5 -i /tmp/previous-character.mp4 -ss 10 -i /tmp/previous-character.mp4 -ss 15 -i /tmp/previous-character.mp4 -ss 5 -i out/character-demo.mp4 -ss 10 -i out/character-demo.mp4 -ss 15 -i out/character-demo.mp4 -filter_complex_threads 1 -filter_complex "[0:v]scale=360:640[a];[1:v]scale=360:640[b];[2:v]scale=360:640[c];[3:v]scale=360:640[d];[4:v]scale=360:640[e];[5:v]scale=360:640[f];[a][b][c]hstack=inputs=3[top];[d][e][f]hstack=inputs=3[bottom];[top][bottom]vstack=inputs=2[out]" -map "[out]" -frames:v 1 -q:v 2 out/character-review.jpg
+          for t in 3 9 25; do
+            ffmpeg -hide_banner -loglevel error -y -ss "$t" -i out/character-demo.mp4 -t 2.1 -vf "fps=5,crop=510:520:175:685,scale=150:153,tile=10x1" -frames:v 1 -q:v 2 "/tmp/mouth-$t.jpg"
+          done
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/mouth-3.jpg -i /tmp/mouth-9.jpg -i /tmp/mouth-25.jpg -filter_complex_threads 1 -filter_complex 'vstack=inputs=3' -frames:v 1 -q:v 2 out/character-viseme-review.jpg
       - name: Commit character output and frame review
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f out/character-demo.mp4 out/character-review.jpg src/character-levels.json public/character
+          git add -f out/character-demo.mp4 out/character-viseme-review.jpg src/character-levels.json public/character public/word-timings.json
           if ! git diff --cached --quiet; then git commit -m 'Publish Character narration demo'; fi
           git push origin HEAD:main
