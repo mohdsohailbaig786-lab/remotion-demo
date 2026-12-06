@@ -63,3 +63,20 @@ export const Demo=()=>{
  <div style={{position:'absolute',left:100,right:100,top:508,textAlign:'center',...label,opacity:.85}}>• &nbsp; THE NARRATION &nbsp; •</div>
  <div style={{position:'absolute',left:120,right:120,top:602}}><Rule width={350+20*fog}/></div>
  <div aria-hidden style={{position:'absolute',left:165,right:165,top:1080,height:140,display:'flex',alignItems:'center',justifyContent:'space-around',opacity:.12+amp*.11,maskImage:'linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)'}}>{bins.map((b,i)=><div key={i} style={{height:8+Math.min(125,220*b),width:2,background:gold,boxShadow:'0 0 9px #ecac52'}}/>)}</div>
+ {cues.map(([start,txt],i)=>{if(!i)return null;const a=start*fps,b=(cues[i+1]?.[0]??d/fps)*fps;const hit=[4,6,8].includes(i)?Math.max(0,1-Math.abs(f-a-7)/14):0;const k=ramp(f,a-3,a+5)*(1-ramp(f,b-6,b+3));if(!k)return null;return <div key={start} lang="ur" dir="rtl" style={{position:'absolute',top:665,left:108,right:108,height:540,display:'grid',placeItems:'center',textAlign:'center',...urdu,fontSize:txt.length>36?86:100,opacity:k,filter:'blur('+((1-k)*5)+'px) brightness('+(1+hit*.34+amp*.08)+')',transform:'translateY('+(32*(1-settle(a)))+'px) scale('+(1+hit*.065)+')'}}><span>{txt}</span></div>})}
+ <div style={{position:'absolute',left:120,right:120,top:1260}}><Rule width={310+50*fog}/></div>
+ </AbsoluteFill>
+ <AbsoluteFill style={{opacity:out,alignItems:'center',justifyContent:'center'}}>
+ {[0,1,2,3].map(i=>{const x=unit((f-606-i*14)/100);return <div key={i} style={{position:'absolute',width:270+1110*x,height:270+1110*x,border:'1px solid #edb772',borderRadius:'50%',opacity:.65*Math.sin(x*Math.PI),boxShadow:'0 0 24px #cf8c3650'}}/>})}
+ <div style={{position:'absolute',top:274,transform:'scale(.74)',opacity:.84}}>{f>=613&&<Emblem3D f={f} amp={amp} closing/>}</div>
+ <div style={{position:'absolute',top:790,...urdu,fontSize:105,transform:'translateY('+(38*(1-settle(619)))+'px)'}} lang="ur" dir="rtl">دھیان سے سنو</div>
+ <div style={{position:'absolute',top:1060}}><Rule/></div>
+ <div style={{position:'absolute',top:1150,...urdu,fontSize:59,opacity:ramp(f,627,646)}} lang="ur" dir="rtl">{t>=26.88?cues[9][1]:cues[8][1]}</div>
+ </AbsoluteFill>
+ <div style={{position:'absolute',left:118,right:118,bottom:154,height:2,background:'#544035'}}><div style={{height:2,width:(100*p)+'%',background:'linear-gradient(90deg,#8a5126,#ffe9ab)',boxShadow:'0 0 13px #eeb967'}}/><div style={{position:'absolute',left:(100*p)+'%',top:-3,width:7,height:7,transform:'rotate(45deg)',background:ivory,boxShadow:'0 0 12px #ffdc9a'}}/></div>
+ <div style={{position:'absolute',left:118,right:118,bottom:193,display:'flex',justifyContent:'space-between',...label,fontSize:15,letterSpacing:4}}><span>CODE TO VIDEO</span><span>{String(Math.floor(t)).padStart(2,'0')} / 30</span></div>
+ <AbsoluteFill style={{pointerEvents:'none',opacity:.095,backgroundImage:grain,backgroundSize:'164px 164px',backgroundPosition:(f*37%164)+'px '+(f*53%164)+'px',mixBlendMode:'screen'}}/>
+ {beat>0&&<AbsoluteFill style={{pointerEvents:'none',opacity:beat*.36,background:'linear-gradient(113deg,transparent '+(13+(f<300?f-53:f-613)*2)+'%,#f6b65870 '+(27+(f<300?f-53:f-613)*2)+'%,transparent '+(40+(f<300?f-53:f-613)*2)+'%)'}}/>}
+ <AbsoluteFill style={{background:'#000',opacity:black}}/>
+ </AbsoluteFill>;
+};
