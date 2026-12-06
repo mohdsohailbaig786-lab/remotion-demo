@@ -114,7 +114,35 @@ jobs:
             git mv photo-40b5d526.jpg public/character/rounded.jpg
             git mv photo-ad7f2a93.jpg public/character/narrow.jpg
           fi
+          if [ -s photo-55ebc11f.jpg ] && [ -s photo-695af21b.jpg ]; then
+            mv photo-55ebc11f.jpg public/character/rounded.jpg
+            mv photo-695af21b.jpg public/character/narrow.jpg
+          fi
           for view in base slight wide blink rounded narrow; do test -s "public/character/$view.jpg" || exit 1; done
+      - name: Compare decoded face pixels outside lips
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import subprocess
+          def decode(name):
+              p=f'public/character/{name}.jpg'
+              w,h=map(int,subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',p]).decode().strip().split(','))
+              b=subprocess.check_output(['ffmpeg','-v','error','-i',p,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-'])
+              return w,h,b
+          w,h,b=decode('base')
+          print('Pose | Exact changed face pixels outside lips | Pixels changed by more than 8 RGB levels')
+          print('--- | --- | ---')
+          for name in ['slight','wide','rounded','narrow','blink']:
+              x,y,a=decode(name)
+              assert (x,y)==(w,h), (name,x,y,w,h)
+              count=exact=large=0
+              for j in range(int(.25*h),int(.69*h)):
+                  for i in range(int(.23*w),int(.81*w)):
+                      if .28*w<=i<=.47*w and .48*h<=j<=.58*h: continue
+                      k=3*(j*w+i)
+                      delta=max(abs(a[k+l]-b[k+l]) for l in range(3))
+                      count+=1; exact+=delta>0; large+=delta>8
+              print(f'{name} | {exact}/{count} ({exact/count:.2%}) | {large/count:.2%}')
+          PY
       - name: Align Urdu words once with faster-whisper
         run: |
           if [ ! -s public/word-timings.json ]; then
@@ -144,7 +172,7 @@ jobs:
       - name: Extract mouth frames every 0.2 seconds
         run: |
           for t in 3 9 25; do
-            ffmpeg -hide_banner -loglevel error -y -ss "$t" -i out/character-demo.mp4 -t 2.1 -vf "fps=5,crop=510:520:175:685,scale=150:153,tile=10x1" -frames:v 1 -q:v 2 "/tmp/mouth-$t.jpg"
+            ffmpeg -hide_banner -loglevel error -y -ss "$t" -i out/character-demo.mp4 -t 2.1 -vf "fps=5,crop=680:900:195:440,scale=150:199,tile=10x1" -frames:v 1 -q:v 2 "/tmp/mouth-$t.jpg"
           done
           ffmpeg -hide_banner -loglevel error -y -i /tmp/mouth-3.jpg -i /tmp/mouth-9.jpg -i /tmp/mouth-25.jpg -filter_complex_threads 1 -filter_complex 'vstack=inputs=3' -frames:v 1 -q:v 2 out/character-viseme-review.jpg
       - name: Commit character output and frame review
@@ -152,5 +180,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f out/character-demo.mp4 out/character-viseme-review.jpg src/character-levels.json public/character public/word-timings.json
+          git add -u -- .
           if ! git diff --cached --quiet; then git commit -m 'Publish Character narration demo'; fi
           git push origin HEAD:main
