@@ -101,16 +101,21 @@ jobs:
           fs.writeFileSync('src/character-levels.json',JSON.stringify(out)+'\n');
           NODE
           fi
+      - name: Preserve comparison input
+        run: cp out/character-demo.mp4 /tmp/previous-character.mp4
       - name: Render Character MP4
         run: npx remotion render src/index.ts Character out/character-demo.mp4 --codec=h264 --crf=28 --concurrency=2
       - name: Verify Character video
         run: |
           ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,r_frame_rate:format=duration,size -of json out/character-demo.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
           ffmpeg -v error -xerror -i out/character-demo.mp4 -map 0:v:0 -map 0:a:0 -f null -
-      - name: Commit character MP4 only
+      - name: Extract before and after frame review
+        run: |
+          ffmpeg -hide_banner -loglevel error -y -threads 1 -ss 5 -i /tmp/previous-character.mp4 -ss 10 -i /tmp/previous-character.mp4 -ss 15 -i /tmp/previous-character.mp4 -ss 5 -i out/character-demo.mp4 -ss 10 -i out/character-demo.mp4 -ss 15 -i out/character-demo.mp4 -filter_complex_threads 1 -filter_complex "[0:v]scale=360:640[a];[1:v]scale=360:640[b];[2:v]scale=360:640[c];[3:v]scale=360:640[d];[4:v]scale=360:640[e];[5:v]scale=360:640[f];[a][b][c]hstack=inputs=3[top];[d][e][f]hstack=inputs=3[bottom];[top][bottom]vstack=inputs=2[out]" -map "[out]" -frames:v 1 -q:v 2 out/character-review.jpg
+      - name: Commit character output and frame review
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f out/character-demo.mp4 src/character-levels.json
+          git add -f out/character-demo.mp4 out/character-review.jpg src/character-levels.json
           if ! git diff --cached --quiet; then git commit -m 'Publish Character narration demo'; fi
           git push origin HEAD:main
