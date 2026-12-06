@@ -1,5 +1,6 @@
-import React,{useEffect} from 'react';
+import React,{useEffect,useState,useMemo} from 'react';
 import envelope from './character-levels.json';
+import {buildVisemes} from './character-visemes.mjs';
 import {AbsoluteFill,Audio,Img,random,spring,staticFile,useCurrentFrame,useDelayRender,useVideoConfig} from 'remotion';
 import {useAudioData,visualizeAudio} from '@remotion/media-utils';
 // Same source cue data as Demo, without changing that composition.
@@ -7,8 +8,7 @@ const cues:[number,string][]=[[0.99,"السلام علیکم"],[3.15,"میں آ�
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const stars=Array.from({length:48},(_,i)=>[random('charX'+i),random('charY'+i),random('charZ'+i)]);
 const grain=encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".86" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`);
-const portraits=['base','slight','wide','blink'].map(n=>staticFile('character/'+n+'.jpg'));
-const lipStates=(()=>{let p=0,candidate=0,held=0;return envelope.map((x,i)=>{const m=.18*(envelope[i-1]??x)+.67*x+.15*(envelope[i+1]??x);const next=p===0?(m>.17?1:0):p===1?(m>.58?2:m<.095?0:1):(m<.40?1:2);if(next===candidate)held++;else{candidate=next;held=1;}if(held>=2||m>.90&&p<next)p=next;return p;});})();
+const portraits=['base','slight','wide','rounded','narrow','blink'].map(n=>staticFile('character/'+n+'.jpg'));
 const mouthMask='radial-gradient(ellipse 18% 12% at 38% 53%,#000 43%,#000c 65%,transparent 100%)';
 const eyeMask='radial-gradient(ellipse 22% 7.4% at 37.7% 38.5%,#000 50%,#000c 73%,transparent 100%)';
 const photoStyle:React.CSSProperties={position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'};
@@ -19,9 +19,14 @@ export const CharacterDemo=()=>{
  const bars=audio?visualizeAudio({audioData:audio,frame:f,fps,numberOfSamples:64,smoothing:true}):Array(64).fill(0);
  const low=Math.sqrt(bars.slice(1,12).reduce((v,b)=>v+b*b,0)/11), high=Math.sqrt(bars.slice(12,31).reduce((v,b)=>v+b*b,0)/19);
  const voice=clamp((envelope[f]??0)*.94+Math.min(.06,(low+high)*2));
+ const [words,setWords]=useState<{word:string;start:number;end:number}[]>([]);
+ useEffect(()=>{const hold=delayRender('Load checked Urdu word timings');fetch(staticFile('word-timings.json')).then(async r=>{if(!r.ok)throw Error('Missing word timings: '+r.status);return r.json();}).then(data=>{setWords(data.words);continueRender(hold);}).catch(cancelRender);},[delayRender,continueRender,cancelRender]);
+ const lipStates=useMemo(()=>buildVisemes(words,fps,d),[words,fps,d]);
  const recent=[lipStates[f]??0,lipStates[Math.max(0,f-1)]??0,lipStates[Math.max(0,f-2)]??0];
- const weight=[.54,.31,.15];
- const slight=recent.reduce((a,x,k)=>a+(x===1?weight[k]:0),0),wide=recent.reduce((a,x,k)=>a+(x===2?weight[k]:0),0);
+ const weight=[.68,.24,.08];
+ const mouth=[1,2,3,4].map(p=>recent.reduce((a,x,k)=>a+(x===p?weight[k]:0),0));
+ const level=clamp(.86*(envelope[f]??0)+.14*(envelope[Math.max(0,f-1)]??0)+Math.min(.08,(low+high)*2));
+ const openness=.78+.22*level;
  const blink=Math.max(0,...[82,202,331,463,606].map(at=>[.54,1,1,.48][f-at]??0));
  const i=cues.findLastIndex(([at])=>t>=at),cue=cues[i],p=f/(d-1),fade=Math.min(clamp(f/20),clamp((d-1-f)/17));
  const cueIntro=cue?spring({fps,frame:Math.max(0,f-Math.round(cue[0]*fps)),config:{damping:20,stiffness:132}}):0;
@@ -31,9 +36,8 @@ export const CharacterDemo=()=>{
   <AbsoluteFill style={{background:'radial-gradient(ellipse at '+(49+5*Math.sin(f/110))+'% 41%,rgba(155,87,31,'+(.26+voice*.22)+') 0%,#120d09 38%,#080605 72%)'}}/>
   <AbsoluteFill style={{transform:'translate('+3.6*Math.sin(f/96)+'px,'+2.5*Math.sin(f/115)+'px) scale('+(1.013+.024*p)+')',transformOrigin:'45% 42%',overflow:'hidden'}}>
    <Img src={portraits[0]} style={photoStyle}/>
-   <Img src={portraits[1]} style={{...photoStyle,opacity:slight/Math.max(.001,1-wide),maskImage:mouthMask,transform:'translate(-1px,-1px)'}}/>
-   <Img src={portraits[2]} style={{...photoStyle,opacity:wide,maskImage:mouthMask,transform:'translate(-1px,-2px)'}}/>
-   <Img src={portraits[3]} style={{...photoStyle,opacity:blink,maskImage:eyeMask,transform:'translate(0px,-1px)'}}/>
+   {mouth.map((value,i)=><Img key={i} src={portraits[i+1]} style={{...photoStyle,opacity:value*openness/Math.max(.01,1-mouth.slice(i+1).reduce((a,x)=>a+x*openness,0)),maskImage:mouthMask,transform:'translate(-1px,'+(i===1?-2:-1)+'px)'}}/>)}
+   <Img src={portraits[5]} style={{...photoStyle,opacity:blink,maskImage:eyeMask,transform:'translate(0px,-1px)'}}/>
   </AbsoluteFill>
   <AbsoluteFill style={{background:'linear-gradient(180deg,#0706053b 0%,transparent 16%,transparent 57%,#080605ad 76%,#080605e8 100%)'}}/>
   <AbsoluteFill style={{opacity:.11+voice*.16,background:'radial-gradient(ellipse at 14% 34%,#ca8237,transparent 68%)',mixBlendMode:'screen'}}/>
