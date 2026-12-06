@@ -9,8 +9,9 @@ const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const stars=Array.from({length:48},(_,i)=>[random('charX'+i),random('charY'+i),random('charZ'+i)]);
 const grain=encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".86" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`);
 const portraits=['base','slight','wide','rounded','narrow','blink'].map(n=>staticFile('character/'+n+'.jpg'));
-const mouthMask='radial-gradient(ellipse 18% 12% at 38% 53%,#000 43%,#000c 65%,transparent 100%)';
-const eyeMask='radial-gradient(ellipse 22% 7.4% at 37.7% 38.5%,#000 50%,#000c 73%,transparent 100%)';
+// Compact support only: each overlay is fully transparent outside the immediate lip edge.
+const mouthMask=(i:number)=>'radial-gradient(ellipse 8.7% '+(i===1?'3.8%':'2.65%')+' at 37.5% '+(i===1?'52.8%':'51.9%')+',#000 69%,#000c 82%,transparent 100%)';
+const lidMasks=['radial-gradient(ellipse 4.8% 1.85% at 27.4% 38.7%,#000 67%,transparent 100%)','radial-gradient(ellipse 6.1% 1.85% at 45.2% 38.1%,#000 67%,transparent 100%)'];
 const photoStyle:React.CSSProperties={position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'};
 export const CharacterDemo=()=>{
  const f=useCurrentFrame(),{fps,durationInFrames:d}=useVideoConfig(),t=f/fps;
@@ -36,8 +37,8 @@ export const CharacterDemo=()=>{
   <AbsoluteFill style={{background:'radial-gradient(ellipse at '+(49+5*Math.sin(f/110))+'% 41%,rgba(155,87,31,'+(.26+voice*.22)+') 0%,#120d09 38%,#080605 72%)'}}/>
   <AbsoluteFill style={{transform:'translate('+3.6*Math.sin(f/96)+'px,'+2.5*Math.sin(f/115)+'px) scale('+(1.013+.024*p)+')',transformOrigin:'45% 42%',overflow:'hidden'}}>
    <Img src={portraits[0]} style={photoStyle}/>
-   {mouth.map((value,i)=><Img key={i} src={portraits[i+1]} style={{...photoStyle,opacity:value*openness/Math.max(.01,1-mouth.slice(i+1).reduce((a,x)=>a+x*openness,0)),maskImage:mouthMask,transform:'translate(-1px,'+(i===1?-2:-1)+'px)'}}/>)}
-   <Img src={portraits[5]} style={{...photoStyle,opacity:blink,maskImage:eyeMask,transform:'translate(0px,-1px)'}}/>
+   {mouth.map((value,i)=><Img key={i} src={portraits[i+1]} style={{...photoStyle,opacity:value*openness/Math.max(.01,1-mouth.slice(i+1).reduce((a,x)=>a+x*openness,0)),maskImage:mouthMask(i),transform:'translate(-1px,'+(i===1?-2:-1)+'px)'}}/>)}
+   {lidMasks.map(maskImage=><Img key={maskImage} src={portraits[5]} style={{...photoStyle,opacity:blink,maskImage,transform:'translate(0px,-1px)'}}/>)}
   </AbsoluteFill>
   <AbsoluteFill style={{background:'linear-gradient(180deg,#0706053b 0%,transparent 16%,transparent 57%,#080605ad 76%,#080605e8 100%)'}}/>
   <AbsoluteFill style={{opacity:.11+voice*.16,background:'radial-gradient(ellipse at 14% 34%,#ca8237,transparent 68%)',mixBlendMode:'screen'}}/>
