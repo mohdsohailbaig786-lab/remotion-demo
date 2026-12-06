@@ -78,6 +78,29 @@ jobs:
       - run: npm ci
       - name: Install FFmpeg verification tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Extract frame-by-frame mouth envelope from narration
+        run: |
+          if [ ! -s src/character-levels.json ]; then
+            ffmpeg -hide_banner -loglevel error -y -i public/narration.mp3 -t 30 -ac 1 -ar 24000 -f f32le /tmp/character.pcm
+            node <<'NODE'
+          const fs = require('node:fs');
+          const pcm = fs.readFileSync('/tmp/character.pcm');
+          const frames = Array.from({length:714}, (_, f) => {
+            let energy=0, count=0;
+            for (let i=Math.max(0,f*1000-180); i<Math.min(pcm.length/4,(f+1)*1000+140); i+=2) {
+              const a=pcm.readFloatLE(4*i);energy+=a*a;count++;
+            }
+            return Math.sqrt(energy/Math.max(1,count));
+          });
+          const sorted=frames.slice().sort((a,b)=>a-b);
+          const gate=Math.max(.0015,sorted[70]*3);
+          const high=Math.max(gate+.006, sorted[625]);
+          const n=frames.map(x=>Math.pow(Math.max(0,Math.min(1,(x-gate)/(high-gate))),.77));
+          const out=n.map((x,i)=>Math.round(1000*(.18*(n[i-1]??x)+.69*x+.13*(n[i+1]??x)))/1000);
+          console.log('Mouth activity:',out.filter(n=>n>.2).length,'/',out.length,'frames; peak',Math.max(...out));
+          fs.writeFileSync('src/character-levels.json',JSON.stringify(out)+'\n');
+          NODE
+          fi
       - name: Render Character MP4
         run: npx remotion render src/index.ts Character out/character-demo.mp4 --codec=h264 --crf=28 --concurrency=2
       - name: Verify Character video
@@ -88,6 +111,6 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f out/character-demo.mp4
+          git add -f out/character-demo.mp4 src/character-levels.json
           if ! git diff --cached --quiet; then git commit -m 'Publish Character narration demo'; fi
           git push origin HEAD:main
